@@ -1,4 +1,4 @@
-# Mes voyages
+# Follow Me
 
 Application de voyage à installer sur téléphone. Aucune donnée personnelle dans ces fichiers : voyages, photos et journal restent sur le téléphone.
 
@@ -8,7 +8,7 @@ Application de voyage à installer sur téléphone. Aucune donnée personnelle d
 3. Menu de Chrome, puis « Installer l'application ».
 
 ## Mise à jour
-Remplacer les fichiers modifiés et augmenter ensemble VER dans `index.html` et le numéro de version (`voyages-9`) au début de `sw.js`. Les voyages enregistrés sont conservés.
+Remplacer les fichiers modifiés et augmenter ensemble VER dans `index.html` et le numéro de version (`voyages-10`) au début de `sw.js`. Les voyages enregistrés sont conservés.
 
 ## Services utilisés
 Mediabunny (vidéo MP4, licence MPL-2.0), Wikipédia (anecdotes), Open-Meteo (positions et météo), ExchangeRate-API (taux de change). Textures de la Terre : NASA.
