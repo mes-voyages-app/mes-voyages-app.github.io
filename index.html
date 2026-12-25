@@ -39,12 +39,17 @@ header canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
 #pts button.on::after{content:"";position:absolute;inset:8px;border-radius:50%;border:2px solid var(--c);animation:onde 2s ease-out infinite}
 @keyframes onde{from{transform:scale(.6);opacity:1}to{transform:scale(1.9);opacity:0}}
 #pts span{position:absolute;left:34px;top:12px;white-space:nowrap;font:700 14px/20px Rubik,sans-serif;text-shadow:0 0 6px #02060f,0 0 3px #02060f}
+body.porte{overflow:hidden;padding:0}body.porte nav,body.porte #inv,body.porte #maj,body.porte #gz{display:none!important}
+header.ouv{height:100vh;height:100dvh;min-height:0;cursor:pointer}
+.ouv .cd{text-align:center;top:calc(9vh + env(safe-area-inset-top,0px))}.ouv .cd h1{font-size:clamp(52px,17vw,96px)}
+#entre{display:none;position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;bottom:calc(5vh + env(safe-area-inset-bottom,0px));background:none;color:#fff;font-weight:500;padding:8px 20px;text-shadow:0 0 8px #02060f}.ouv #entre{display:block}
+#pts i{position:absolute;left:0;top:0;width:19px;height:19px;margin:-9.5px 0 0 -9.5px;border-radius:50%;background:var(--c);display:grid;place-items:center;box-shadow:0 0 10px 1px var(--c);pointer-events:none}#pts i svg{width:12px;height:12px;fill:none;stroke:#04101f;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}#pts i.moi{width:30px;height:30px;margin:-15px 0 0 -15px;z-index:1}#pts i.moi svg{width:19px;height:19px}
 #pts button.ph::before{inset:18px;box-shadow:none}
 .gz{position:absolute;right:12px;bottom:12px;display:grid;gap:8px}.gz button{width:44px;padding:0;background:#0a1a2ecc;color:#fff;font-size:22px}
 </style>
 <header id="hero"><canvas id="terre" aria-label="Globe terrestre avec vos voyages" role="img"></canvas><div id="pts"></div>
 <div class="cd"><h1 id="hdest">Follow Me</h1><b id="hvoy" style="display:block;font-size:30px;font-weight:800;color:#fff;line-height:1.15;margin-top:10px;overflow-wrap:anywhere"></b><span id="dates"></span><br><b id="count"></b> <span id="countl"></span></div>
-<div class="gz" id="gz"><button id="g-plus" aria-label="Rapprocher">+</button><button id="g-moins" aria-label="Éloigner">−</button></div></header>
+<button id="entre">Touchez pour entrer</button><div class="gz" id="gz"><button id="g-plus" aria-label="Rapprocher">+</button><button id="g-moins" aria-label="Éloigner">−</button></div></header>
 
 <main class="wrap" id="p-accueil">
 <style>.next{display:flex;justify-content:space-between;gap:12px;align-items:center}.next b{font-size:30px;color:var(--coral)}.bar{height:10px;border-radius:9px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--coral)}</style>
@@ -282,7 +287,7 @@ function draw(){
   pickT();const T=trips(),wait=mode==='wait'&&!T.length;
   put($('vs'),T.map(o=>`<button data-t="${esc(o.id)}" ${o.id===act?'aria-current="true"':''}>${esc(o.dest)}</button>`).join('')+(!T.length?'':'<button id="v-new">+ Nouveau voyage</button>'));
   $('fn').hidden=wait||!(neu||!T.length);$('n-non').hidden=!T.length;$('actif').hidden=!act||neu;
-  sync();if(!act){$('hdest').textContent='Follow Me';$('dates').textContent=$('countl').textContent=$('hvoy').textContent='';$('count').textContent='';drawG();if(tab!=='accueil'&&tab!=='globe'&&tab!=='amis')go('accueil');return}
+  sync();if(!act){$('hdest').textContent='Follow Me';$('dates').textContent=$('countl').textContent=$('hvoy').textContent='';$('count').textContent='';drawG();if(!['accueil','globe','amis','porte'].includes(tab))go('accueil');return}
   const t=trip(),I=infoP(),now=day(iso(new Date())),a=day(t.dep),b=day(t.ret),f=o=>o.toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
 
   if(fresh){fresh=false;$('m-titre').value=t.dest+' '+t.dep.slice(0,4)}
@@ -323,10 +328,10 @@ const taux=()=>num(trip().taux);
 const conv=from=>{const r=taux();if(!r){$('c-egp').value='';return}if(from==='egp')$('c-eur').value=(num($('c-egp').value)/r).toFixed(2).replace('.',',');else $('c-egp').value=String(Math.round(num($('c-eur').value)*r*100)/100).replace('.',',')};
 let tab='accueil',sub='valise';
 function go(n){
-  if(!act&&n!=='accueil'&&n!=='globe'&&n!=='amis'){n='accueil'}
+  if(!act&&!['accueil','globe','amis','porte'].includes(n)){n='accueil'}
   if(n==='photo')return $('cam').click();
   if(n==='carnet')n=sub;const inC=SUB.some(r=>r[0]===n);if(inC)sub=n;tab=n;
-  PAGES.forEach(i=>$('p-'+i).hidden=i!==n);$('sub').hidden=!inC;$('hero').hidden=n!=='accueil'&&n!=='globe';$('hero').classList.toggle('plein',n==='globe');G.mode(n==='globe');
+  PAGES.forEach(i=>$('p-'+i).hidden=i!==n);$('sub').hidden=!inC;const po=n==='porte';document.body.classList.toggle('porte',po);$('hero').classList.toggle('ouv',po);$('hero').hidden=!po&&n!=='accueil'&&n!=='globe';$('hero').classList.toggle('plein',n==='globe');G.mode(po||n==='globe',po);
   const cur=(b,y)=>y?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
   TABS.forEach(([i])=>cur($('n-'+i),i===(inC?'carnet':n)));SUB.forEach(([i])=>cur($('s-'+i),i===n));scrollTo(0,0);drawG();if(n==='amis')amis()}
 
@@ -638,7 +643,7 @@ function initA(){
   if(ses)jeton().then(relire).then(async()=>{let d='';try{d=localStorage.getItem(DV)}catch{}if(d){nouv=await rpc('nouvelles',{p_depuis:d});pastilleA()}}).then(()=>rpc('voyages_suivis')).then(l=>{suiv=l;drawG()}).catch(()=>{})}
 
 /* Convertisseur de l'accueil : taux du jour gardés pour le hors connexion */
-const VER=11,NEUF=['Réservations : scannez vos billets et importez vos hôtels','L\'application s\'appelle maintenant Follow Me','Photo de profil sur votre pastille','Page Amis : profil, abonnés, photos partagées, j\'aime et commentaires','Convertisseur de monnaie sur l\'accueil, avec les taux du jour','Vidéos avec le son, et QR code à la fin de la présentation','Urgences, phrases utiles, obligatoire et interdit'];
+const VER=12,NEUF=['Page d\'ouverture avec la Terre','Réservations : scannez vos billets et importez vos hôtels','L\'application s\'appelle maintenant Follow Me','Photo de profil sur votre pastille','Page Amis : profil, abonnés, photos partagées, j\'aime et commentaires','Convertisseur de monnaie sur l\'accueil, avec les taux du jour','Vidéos avec le son, et QR code à la fin de la présentation','Urgences, phrases utiles, obligatoire et interdit'];
 let TX=null,cv={de:'',a:'EUR',v:''},cvT='';try{TX=JSON.parse(localStorage.getItem('voyage-taux')||'null')}catch{}
 const tx=c=>{if(c==='EUR')return 1;const t=trip();if(c===t.dev&&t.tauxm&&num(t.taux))return num(t.taux);return TX?.r?.[c]||(c===t.dev?num(t.taux):0)};
 const joli=n=>!isFinite(n)?'':n.toLocaleString('fr-FR',{maximumFractionDigits:n>=1000?0:2,minimumFractionDigits:n>=1000||Number.isInteger(n)?0:2});
@@ -661,7 +666,9 @@ function solo(){
   $('v-a').oninput=()=>calc();$('v-b').oninput=()=>calc(true);$('v-da').onchange=e=>{cv.de=e.target.value;boutons();calc()};$('v-db').onchange=e=>{cv.a=e.target.value;calc()};
   $('v-inv').onclick=()=>{const m=$('v-b').value;[cv.de,cv.a]=[cv.a,cv.de];$('v-da').value=cv.de;$('v-db').value=cv.a;$('v-a').value=m;boutons();calc()};$('v-rap').onclick=e=>{const b=e.target.closest('[data-q]');if(b){$('v-a').value=joli(+b.dataset.q);calc()}};
   majTaux();addEventListener('online',majTaux);let parti=0,sortie=0;const sort=()=>sortie=Date.now();document.addEventListener('click',e=>{if(e.target.closest('input[type=file],a[target=_blank]'))sort()},true);['share'].forEach(k=>{const f=navigator[k];if(f)try{navigator[k]=function(...a){sort();return f.apply(navigator,a)}}catch{}});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){parti=Date.now();return}majTaux();neuve();const d=Date.now()-parti,voulu=parti-sortie<5000;if(parti&&d>45000&&!voulu&&!document.querySelector('dialog[open]')&&!(document.activeElement?.matches('input,textarea')&&document.activeElement.value)){neu=false;draw();go('accueil')}});setTimeout(neuve,4000);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){parti=Date.now();return}majTaux();neuve();const d=Date.now()-parti,voulu=parti-sortie<5000;if(parti&&d>45000&&!voulu&&!document.querySelector('dialog[open]')&&!(document.activeElement?.matches('input,textarea')&&document.activeElement.value)){neu=false;draw();go('porte')}});
+  let glis=0;$('hero').addEventListener('pointerdown',e=>{glis=0;const x=e.clientX,y=e.clientY,f=q=>{glis=Math.max(glis,Math.hypot(q.clientX-x,q.clientY-y))},z=()=>{removeEventListener('pointermove',f);removeEventListener('pointerup',z)};addEventListener('pointermove',f);addEventListener('pointerup',z)});
+  $('hero').addEventListener('click',()=>{if(tab==='porte'&&glis<12){go('accueil');draw()}});$('entre').onclick=()=>glis=0;setTimeout(neuve,4000);
   try{const v=+localStorage.getItem('voyage-version')||0;if(v<VER&&trips().length){$('maj-t').textContent='Nouveautés';$('maj-l').innerHTML=NEUF.map(x=>`<li>${x}</li>`).join('');$('maj-b').textContent='Compris';$('maj-b').onclick=()=>$('maj').hidden=true;$('maj').hidden=false}localStorage.setItem('voyage-version',VER)}catch{}dl={save:garder};$('solo').hidden=$('coller').hidden=$('l-claude').hidden=false;['amh','amis','amp','join'].forEach(i=>$(i).style.display='none');$('j-go').textContent='Mettre en forme avec Claude';
   for(const o of all('t')){const F=plat(o.dest).startsWith('hurghada')?FICHES.hurghada:null,q=items['i-'+o.id];if(F&&q&&!arr(q.interdit).length)save('i-'+o.id,{...q,oblig:F.oblig,interdit:F.interdit,entree:F.entree,src:F.src,maj:F.maj})}
   navigator.storage?.persist?.().catch(()=>{});if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -751,9 +758,9 @@ function Terre(cv){
 const bon=(a,b)=>typeof a==='number'&&typeof b==='number'&&Math.abs(a)<=90&&Math.abs(b)<=180?{lat:a,lon:b}:null;
 const lieuT=o=>bon(o.lat,o.lon)||arr(items['i-'+o.id]?.lieux).map(l=>bon(l.lat,l.lon)).find(Boolean)||null;
 const G=(()=>{
-  const cv=$('terre'),R=Math.PI/180,still=matchMedia('(prefers-reduced-motion:reduce)').matches;let moteur=null,la=22,lo=20,zo=1,cible=null,pts=[],big=false,last=0,touch=0,drag=null,bouge=false,W=1,H=1,D=1;
+  const cv=$('terre'),R=Math.PI/180,still=matchMedia('(prefers-reduced-motion:reduce)').matches;let moteur=null,la=22,lo=20,zo=1,cible=null,pts=[],big=false,ouv=false,last=0,touch=0,drag=null,bouge=false,W=1,H=1,D=1;
   function init(){moteur=Terre(cv)}
-  const geo=()=>{const a=(big?Math.min(W,H)*.46:Math.min(W*.62,H*.56))*zo;return{a,x:W/2,y:big?H*.52:H*.66}};
+  const geo=()=>{const a=(big?Math.min(W,H)*.46:Math.min(W*.62,H*.56))*zo;return{a,x:W/2,y:ouv?H*.56:big?H*.52:H*.66}};
   const proj=(p,g)=>{const f=p.lat*R,d=(p.lon-lo)*R,b=la*R,z=Math.sin(f)*Math.sin(b)+Math.cos(f)*Math.cos(d)*Math.cos(b);return[g.x+Math.cos(f)*Math.sin(d)*g.a,g.y-(Math.sin(f)*Math.cos(b)-Math.cos(f)*Math.cos(d)*Math.sin(b))*g.a,z]};
   let c2=null;const secours=g=>{ // sans accélération graphique : globe simple avec méridiens
     c2??=cv.getContext('2d');if(!c2)return;const c=c2;c.setTransform(D,0,0,D,0,0);c.fillStyle='#02060f';c.fillRect(0,0,W,H);const q=c.createRadialGradient(g.x-g.a*.4,g.y-g.a*.4,g.a*.1,g.x,g.y,g.a);q.addColorStop(0,'#3f9bff');q.addColorStop(.55,'#1256c9');q.addColorStop(1,'#061a45');c.shadowColor='#2f8bff';c.shadowBlur=30;c.fillStyle=q;c.beginPath();c.arc(g.x,g.y,g.a,0,7);c.fill();c.shadowBlur=0;c.strokeStyle='rgba(255,255,255,.16)';c.lineWidth=1;
@@ -762,7 +769,7 @@ const G=(()=>{
   function pas(t){requestAnimationFrame(pas);if($('hero').hidden||document.hidden)return;const dt=Math.min(.05,(t-last)/1000);last=t;
     const w=cv.clientWidth,h=cv.clientHeight;D=Math.min(devicePixelRatio||1,1.5);if(w!==W||h!==H||cv.width!==Math.round(w*D)){W=w;H=h;cv.width=Math.round(w*D);cv.height=Math.round(h*D)}
     if(cible){const dl=((cible.lon-lo+540)%360)-180,q=still?1:1-Math.exp(-dt*2.6);lo+=dl*q;la+=(cible.lat-la)*q;if(Math.abs(dl)+Math.abs(cible.lat-la)<.05&&big)cible=null}
-    else if(!drag&&big&&!still&&t-touch>4000)lo+=dt*4;
+    else if(!drag&&big&&!still&&t-touch>4000)lo+=dt*(ouv?9:4);
     lo=((lo+540)%360)-180;const g=geo();
     if(moteur)moteur.dessine(cv.width,cv.height,g.x*D,g.y*D,g.a*D,la,lo,D);else secours(g);
     pts.forEach(p=>{const[x,y,z]=proj(p,g),e=p.el;if(!e)return;e.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;const v=z>.08;if(p.v!==v){p.v=v;e.style.visibility=v?'visible':'hidden'}})}
@@ -772,15 +779,18 @@ const G=(()=>{
     if(P.size===2){const q=[...P.entries()].find(([i])=>i!==e.pointerId)[1],d=a=>Math.hypot(a[0]-q[0],a[1]-q[1]);zo=Math.max(.7,Math.min(4,zo*d(n)/(d(o)||1)))}else{lo-=(n[0]-o[0])*k;la=Math.max(-85,Math.min(85,la+(n[1]-o[1])*k))}P.set(e.pointerId,n);touch=performance.now()});
   const fin=e=>{P.delete(e.pointerId);drag=P.size>0||null;touch=performance.now()};cv.addEventListener('pointerup',fin);cv.addEventListener('pointercancel',fin);
   cv.addEventListener('wheel',e=>{if(!big)return;e.preventDefault();zo=Math.max(.7,Math.min(4,zo*(e.deltaY<0?1.1:.9)))},{passive:false});
-  return{init(){init();requestAnimationFrame(pas)},mode(b){if(big===b)return;big=b;zo=1;$('gz').hidden=!b;if(!b)drawG()},zoom(k){zo=Math.max(.7,Math.min(4,zo*k));touch=performance.now()},vers(p){if(p){cible=p;touch=performance.now()}},set(l){pts=l}}
+  return{init(){init();requestAnimationFrame(pas)},mode(b,p){ouv=!!p;if(p){la=18;cible=null;touch=-9e9}if(big===b)return;big=b;zo=1;$('gz').hidden=!b;if(!b)drawG()},zoom(k){zo=Math.max(.7,Math.min(4,zo*k));touch=performance.now()},vers(p){if(p){cible=p;touch=performance.now()}},set(l){pts=l}}
 })();
 const COUL={fait:'#ff6a4d',venir:'#ffd21f',photo:'#8fe9ff',ami:'#c98bff'};
+/* Repères décoratifs de la page d'ouverture */
+const EXEMPLE=[[48.9,2.3],[38.7,-9.1],[41.9,12.5],[38,23.7],[52.5,13.4],[59.3,18.1],[64.1,-21.9],[41,29],[31.6,-8],[14.7,-17.4],[26.8,30.8],[-1.3,36.8],[-33.9,18.4],[-18.9,47.5],[-20.2,57.5],[25.2,55.3],[4.2,73.5],[28.6,77.2],[7.9,80.7],[13.7,100.5],[21,105.8],[-8.4,115.2],[1.3,103.8],[35.7,139.7],[39.9,116.4],[-33.9,151.2],[-41.3,174.8],[-17.7,-149.4],[40.7,-74],[45.5,-73.6],[34,-118.2],[19.4,-99.1],[23.1,-82.4],[18.5,-69.9],[9.9,-84.1],[-13.5,-72],[-22.9,-43.2],[-34.6,-58.4],[-33.4,-70.7],[16.2,-61.5]];
 let gkey='',gact='';
 function drawG(){
-  const gl=tab==='globe';$('hdest').textContent=gl?'Mes voyages':'Follow Me';$('hvoy').textContent=act?trip().dest:'';['hvoy','dates','count','countl'].forEach(i=>$(i).hidden=gl);
+  const gl=tab==='globe',po=tab==='porte';$('hdest').textContent=gl?'Mes voyages':'Follow Me';$('hvoy').textContent=act?trip().dest:'';['hvoy','dates','count','countl'].forEach(i=>$(i).style.display=gl||po?'none':'');
   const n=iso(new Date()),T=trips().map(o=>({id:o.id,nom:o.dest,pays:o.pays||'',e:o.ret<n?'fait':'venir',p:lieuT(o),t:1,dep:o.dep})),O=all('g').map(o=>({id:o.id,nom:o.nom,pays:o.pays||'',e:'fait',p:bon(o.lat,o.lon)}));
   const seen=new Set(),F=all('f').filter(o=>bon(o.lat,o.lon)).filter(o=>{const k=o.lat.toFixed(1)+o.lon.toFixed(1);if(seen.has(k))return false;seen.add(k);return true}).slice(0,60);
-  const A2=(tab==='globe'?suiv:[]).map(o=>({id:'ami:'+o.id,nom:o.pseudo+' : '+o.dest,pays:'',e:'ami',p:bon(o.lat,o.lon)})),L=[...T,...O],V=[...L,...A2].filter(o=>o.p),key=JSON.stringify([V,F.map(o=>o.id),act,tab==='globe']);
+  const A2=(tab==='globe'?suiv:[]).map(o=>({id:'ami:'+o.id,nom:o.pseudo+' : '+o.dest,pays:'',e:'ami',p:bon(o.lat,o.lon)})),L=[...T,...O],V=[...L,...A2].filter(o=>o.p),key=JSON.stringify([V,F.map(o=>o.id),act,tab==='globe',po]);
+  if(po){if(key!==gkey){gkey=key;const tic='<svg viewBox="0 0 24 24"><path d="M5 12.5l5 5 9-11"/></svg>',M=V.map(o=>({...o.p,c:COUL[o.e],m:1})),X=EXEMPLE.map(([a,b])=>({lat:a,lon:b,c:'#8fe9ff'})).filter(q=>!M.some(m=>Math.hypot(m.lat-q.lat,m.lon-q.lon)<4)),Q=[...X,...M];$('pts').innerHTML=Q.map(q=>`<i class="${q.m?'moi':''}" style="--c:${q.c}">${tic}</i>`).join('');const E=[...$('pts').children];G.set(Q.map((q,i)=>({lat:q.lat,lon:q.lon,el:E[i]})))}gact='';return}
   if(key!==gkey){gkey=key;$('pts').innerHTML=(tab==='globe'?F.map(o=>`<button class="ph" style="--c:${COUL.photo}" data-f="${esc(o.id)}" aria-label="Photo ${esc(o.lieu||'')}"></button>`).join(''):'')+V.map(o=>`<button data-go="${esc(o.id)}" class="${o.id===act?'on':''}" style="--c:${COUL[o.e]}" aria-label="${esc(o.nom)}">${tab==='globe'||o.id===act?`<span>${esc(o.nom)}</span>`:''}</button>`).join('');
     const E=[...$('pts').children],Q=[...(tab==='globe'?F.map(o=>bon(o.lat,o.lon)):[]),...V.map(o=>o.p)];G.set(Q.map((p,i)=>({...p,el:E[i]})))}
   const cur=V.find(o=>o.id===act);if(tab!=='globe'&&cur&&gact!==act+cur.p.lat){gact=act+cur.p.lat;G.vers(cur.p)}if(tab==='globe')gact='';
@@ -1030,7 +1040,7 @@ function start(s){
   $('c-eur').oninput=()=>conv();$('c-egp').oninput=()=>conv('egp');
   solo();draw();
   for(const i in s.v||{})if($(i))$(i).value=s.v[i];
-  if($('m-mus').value==='perso')$('m-mus').value='auto';conv();go(PAGES.includes(s.tab)?s.tab:'accueil');
+  if($('m-mus').value==='perso')$('m-mus').value='auto';conv();go(PAGES.includes(s.tab)?s.tab:SOLO&&!window.__direct&&!/^#(ami-|recu)/.test(location.hash)?'porte':'accueil');
   setInterval(draw,30000);
   connect();
 }
