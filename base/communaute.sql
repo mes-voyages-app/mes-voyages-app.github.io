@@ -6,6 +6,7 @@ create table if not exists public.profils(
   pseudo text not null check (pseudo ~ '^[A-Za-z0-9_.]{3,20}$'),
   bio text not null default '' check (char_length(bio) <= 200),
   cree timestamptz not null default now());
+alter table public.profils add column if not exists avatar text check (avatar is null or (char_length(avatar) <= 20000 and avatar ~ '^data:image/jpeg;base64,[A-Za-z0-9+/]+=*$'));
 create unique index if not exists profils_pseudo on public.profils (lower(pseudo) text_pattern_ops);
 create table if not exists public.suivis(
   suiveur uuid not null references public.profils(id) on delete cascade,
@@ -83,6 +84,11 @@ begin
   return public.mon_profil(); end $$;
 create or replace function public.modifier_bio(p_bio text) returns void language sql security definer set search_path = '' as $$
   update public.profils set bio = left(trim(p_bio), 200) where id = public.moi() $$;
+create or replace function public.mettre_avatar(p_img text) returns void language sql security definer set search_path = '' as $$
+  update public.profils set avatar = nullif(p_img, '') where id = public.moi() $$;
+create or replace function public.avatars(p_ids uuid[]) returns jsonb language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_object_agg(q.id, q.avatar), '{}') from (select id, avatar from public.profils
+    where public.moi() is not null and id = any(p_ids[1:60]) and avatar is not null and not public.bloques_entre(auth.uid(), id)) q $$;
 create or replace function public.chercher(p_txt text) returns jsonb language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_agg(public.carte(q.id) order by lower(q.pseudo)), '[]') from (select id, pseudo from public.profils
     where public.moi() is not null and char_length(regexp_replace(p_txt, '[^A-Za-z0-9_.]', '', 'g')) >= 2
@@ -189,7 +195,7 @@ begin if auth.uid() is null then raise exception 'connexion requise' using errco
 -- Seules les personnes connectées peuvent appeler ces fonctions
 do $$ declare f record; begin
   for f in select p.oid::regprocedure as s, p.proname as n from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in
-    ('moi','bloques_entre','peut_voir','peut_voir_dossier','carte','fiche_photo','mon_profil','creer_profil','modifier_bio','chercher','voir_profil','suivre','ne_plus_suivre','accepter','retirer_abonne','bloquer','debloquer','mes_listes','publier_voyage','ajouter_photo','supprimer_photo','retirer_voyage','fil','voir_voyage','mes_partages','voyages_suivis','aimer','commentaires_de','commenter','supprimer_commentaire','signaler','nouvelles','supprimer_compte') loop
+    ('moi','bloques_entre','peut_voir','peut_voir_dossier','carte','fiche_photo','mon_profil','creer_profil','modifier_bio','mettre_avatar','avatars','chercher','voir_profil','suivre','ne_plus_suivre','accepter','retirer_abonne','bloquer','debloquer','mes_listes','publier_voyage','ajouter_photo','supprimer_photo','retirer_voyage','fil','voir_voyage','mes_partages','voyages_suivis','aimer','commentaires_de','commenter','supprimer_commentaire','signaler','nouvelles','supprimer_compte') loop
     execute format('revoke all on function %s from public, anon, authenticated', f.s);
     if f.n not in ('moi','bloques_entre','peut_voir','carte','fiche_photo') then execute format('grant execute on function %s to authenticated', f.s); end if;
   end loop; end $$;
