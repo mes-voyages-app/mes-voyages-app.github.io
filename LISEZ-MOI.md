@@ -8,10 +8,10 @@ Application de voyage à installer sur téléphone. Aucune donnée personnelle d
 3. Menu de Chrome, puis « Installer l'application ».
 
 ## Mise à jour
-Remplacer les fichiers modifiés et augmenter ensemble VER dans `index.html` et le numéro de version (`voyages-14`) au début de `sw.js`. Les voyages enregistrés sont conservés.
+Remplacer les fichiers modifiés et augmenter ensemble VER dans `index.html` et le numéro de version (`voyages-15`) au début de `sw.js`. Les voyages enregistrés sont conservés.
 
 ## Services utilisés
-Mediabunny (vidéo MP4, licence MPL-2.0), Wikipédia (anecdotes), Open-Meteo (positions et météo), ExchangeRate-API (taux de change). Textures de la Terre : NASA.
+Mediabunny (vidéo MP4, licence MPL-2.0), Wikipédia (anecdotes), Open-Meteo (positions et météo), Photon et OpenStreetMap (îles et régions, données ODbL), ExchangeRate-API (taux de change). Textures de la Terre : NASA.
 
 ## Communauté
 Comptes et partages sur Supabase. `base/communaute.sql` se colle une fois dans l’éditeur SQL du projet. La clé présente dans `index.html` est la clé publique ; ne jamais y mettre la clé secrète.
