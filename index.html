@@ -124,14 +124,18 @@ button.alt{background:var(--alt);color:var(--ink)}
 .vide{background:var(--sea);color:#fff;border-radius:16px;padding:0 20px 24px;text-align:center}.vide svg{width:210px;max-width:100%}.vide button{background:var(--jaune);color:#04101f;margin-top:14px}
 dialog{border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:#02060f;color:#fff;overflow:auto}dialog .in{max-width:760px;margin:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 32px;display:grid;gap:14px}dialog img,dialog canvas{display:block;max-width:100%;max-height:62vh;margin:auto;border-radius:12px}dialog label,dialog small{color:var(--soft)}dialog button{background:var(--jaune);color:#04101f}dialog button:disabled{opacity:.4}dialog button.q{background:var(--alt);color:#fff}
 </style>
-<div id="alb-l"><h2>Mes albums</h2><div id="alb-g"></div></div>
-<div id="alb-d" class="stack2"><style>#alb-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}#alb-g button{background:var(--field);color:#fff;padding:0;border-radius:16px;overflow:hidden;text-align:left;font-weight:700}#alb-g .co{display:block;aspect-ratio:1;background:#1d3767;position:relative}#alb-g .co img,#alb-g .co video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}#alb-g .co svg{position:absolute;inset:0;margin:auto;width:56px;fill:none;stroke:#6db4ff;stroke-width:1.5}#alb-g .tx{display:block;padding:12px;overflow-wrap:anywhere;font-size:18px;line-height:1.2}#alb-g small{display:block;font-weight:400;margin-top:4px}</style>
-<button id="alb-r" class="alt">Mes albums</button>
-<h2 id="alb-t"></h2>
+<div id="alb-l"><h2>Mes albums</h2><button id="alb-n" style="margin-top:14px" aria-expanded="false">Créer un album</button>
+<form class="box" id="alb-nf" style="margin-top:14px" hidden><label>Nom de l'album<input id="alb-nn" maxlength="60" autocomplete="off" placeholder="Rome, Noël en famille…" required></label><p style="margin:8px 0 12px"><small>Pour un ancien voyage ou un souvenir. Vous choisirez ensuite les photos.</small></p><button>Créer</button></form>
+<div id="alb-g"></div></div>
+<div id="alb-d" class="stack2"><style>#alb-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}#alb-g button{background:var(--field);color:#fff;padding:0;border-radius:16px;overflow:hidden;text-align:left;font-weight:700}#alb-g .co{display:block;aspect-ratio:1;background:#1d3767;position:relative}#alb-g .co img,#alb-g .co video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}#alb-g .co svg{position:absolute;inset:0;margin:auto;width:56px;fill:none;stroke:#6db4ff;stroke-width:1.5}#alb-g .tx{display:block;padding:12px;overflow-wrap:anywhere;font-size:18px;line-height:1.2}#alb-g small{display:block;font-weight:400;margin-top:4px}#alb-d.anc #alb-x~*{display:none}</style>
+<div style="display:flex;flex-wrap:wrap;gap:8px"><button id="alb-r" class="alt">Mes albums</button><button id="alb-c" class="alt" aria-expanded="false">Renommer</button></div>
+<h2 id="alb-t" style="overflow-wrap:anywhere"></h2>
+<form class="box" id="alb-cf" hidden><label>Nouveau nom<input id="alb-cn" maxlength="60" autocomplete="off" required></label><button style="margin-top:12px">Valider</button></form>
 <div class="two"><button id="a-photo">Prendre une photo</button><button id="a-gal" class="alt">Depuis la galerie</button></div>
 <p><small id="amsg" role="status"></small></p>
 <div id="gal"></div>
 <div class="box" id="alb-s" hidden><h3>Garder cet album</h3><p id="alb-st" style="margin:6px 0 12px"></p><div class="two"><button id="alb-e">Enregistrer</button><button id="alb-p" class="alt" hidden>Partager</button></div><small id="alb-m" role="status"></small></div>
+<button id="alb-x" class="alt" style="width:100%" hidden>Supprimer cet album</button>
 <div class="box" id="fbox"><h3>Montage vidéo</h3><p style="margin:6px 0 12px">Vos photos et vos clips s'enchaînent en rythme avec la musique. Choisissez une journée pour un Reel d'environ 15 secondes. Le son des clips est mêlé à la musique.</p><label style="margin-bottom:12px">Période<select id="m-jour"><option value="">Tout le voyage</option></select></label><label style="margin-bottom:12px">Style<select id="m-style"><option value="dyn">Dynamique, façon réseaux sociaux</option><option value="cine">Cinéma</option><option value="doux">Doux</option></select></label><div class="two"><label>Titre<input id="m-titre" ></label><label>Rythme<select id="m-dur"><option value="2">Rapide</option><option value="3" selected>Normal</option><option value="4">Lent</option></select></label></div><label style="margin-top:12px">Musique<select id="m-mus"><option value="auto">Automatique</option><option value="clip">Électro rythmée</option><option value="mer">Détente au bord de l'eau</option><option value="ville">Balade joyeuse</option><option value="montagne">Grands espaces</option><option value="desert">Soirée orientale</option><option value="perso">Ma propre musique…</option><option value="non">Sans musique</option></select></label><input type="file" id="m-file" accept="audio/*" hidden><p><small id="mmsg" role="status"></small></p><button id="m-go" style="margin-top:12px;width:100%">Créer le montage</button></div>
 <div class="box" id="bbox"><h3>Vidéo de bienvenue</h3><p style="margin:6px 0 12px">Une annonce courte pour donner envie de vous suivre, avec le QR code et l'adresse pour installer l'application à la fin. Les phrases se modifient ici et restent enregistrées.</p><div style="display:grid;gap:12px"><label>Accroche<input id="b-t1"></label><label>Annonce<input id="b-t2"></label><label>Promesse<input id="b-t3"></label><label>Phrase de fin<input id="b-fin"></label><label>Signature<input id="b-nom" placeholder="Votre pseudo ou vos prénoms"></label></div><button id="b-go" style="margin-top:12px;width:100%">Créer ma vidéo de bienvenue</button></div>
 <div class="box"><h3>Mes réseaux</h3><p style="margin:6px 0 12px">Votre pseudo s'affiche à la fin de la vidéo. Entrez un pseudo ou un lien.</p>
@@ -281,7 +285,7 @@ const isT=o=>o.dep&&o.ret&&o.dest,trips=()=>all('t').filter(isT).sort((a,b)=>a.d
 const trip=()=>items[act]||{},pid=b=>act==='trip'?b:act+'_'+b,isB=id=>/(^|_)base-/.test(id);
 const info=()=>items['i-'+act]||{},arr=v=>Array.isArray(v)?v:[],lieux=()=>arr(info().lieux);
 function pickT(){const T=trips();if(T.some(o=>o.id===act))return;const n=iso(new Date()),t=T.find(o=>o.ret>=n)||T[T.length-1];act=t?t.id:''}
-function setT(id){act=id;try{localStorage.setItem('voyage-actif',id)}catch{}fresh=true;setHere('');$('l-nom').value='';draw();conv();meteo()}
+function setT(id){act=id;alb='';try{localStorage.setItem('voyage-actif',id)}catch{}fresh=true;setHere('');$('l-nom').value='';draw();conv();meteo()}
 let fresh=true,neu=false,here='';try{here=localStorage.getItem('voyage-lieu')||''}catch{}
 const setHere=n=>{here=n;try{localStorage.setItem('voyage-lieu',n)}catch{}};
 const valise=()=>[...BASE.map(b=>({...b,...items[pid(b.id)],id:pid(b.id)})),...list('v').filter(o=>!isB(o.id))].filter(o=>!o.off).sort((a,b)=>(a.o||0)-(b.o||0));
@@ -292,7 +296,7 @@ function draw(){
   pickT();const T=trips(),wait=mode==='wait'&&!T.length;
   put($('vs'),T.map(o=>`<button data-t="${esc(o.id)}" ${o.id===act?'aria-current="true"':''}>${esc(o.dest)}</button>`).join('')+(!T.length?'':'<button id="v-new">+ Nouveau voyage</button>'));
   $('fn').hidden=wait||!(neu||!T.length);$('n-non').hidden=!T.length;$('actif').hidden=!act||neu;
-  sync();if(!act){$('hdest').textContent='Follow Me';$('dates').textContent=$('countl').textContent=$('hvoy').textContent='';$('count').textContent='';drawG();if(!['accueil','globe','amis','porte'].includes(tab))go('accueil');return}
+  sync();if(!act){$('hdest').textContent='Follow Me';$('dates').textContent=$('countl').textContent=$('hvoy').textContent='';$('count').textContent='';drawG();drawP();if(!['accueil','globe','amis','album','porte'].includes(tab))go('accueil');return}
   const t=trip(),I=infoP(),now=day(iso(new Date())),a=day(t.dep),b=day(t.ret),f=o=>o.toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
 
   if(fresh){fresh=false;$('m-titre').value=t.dest}
@@ -333,7 +337,7 @@ const taux=()=>num(trip().taux);
 const conv=from=>{const r=taux();if(!r){$('c-egp').value='';return}if(from==='egp')$('c-eur').value=(num($('c-egp').value)/r).toFixed(2).replace('.',',');else $('c-egp').value=String(Math.round(num($('c-eur').value)*r*100)/100).replace('.',',')};
 let tab='accueil',sub='valise';
 function go(n){
-  if(!act&&!['accueil','globe','amis','porte'].includes(n)){n='accueil'}
+  if(!act&&!['accueil','globe','amis','album','porte'].includes(n)&&!(n==='photo'&&tab==='album'&&albO&&alb)){n='accueil'}
   if(n==='photo')return $('cam').click();
   if(n==='carnet')n=sub;const inC=SUB.some(r=>r[0]===n);if(inC)sub=n;tab=n;
   PAGES.forEach(i=>$('p-'+i).hidden=i!==n);$('sub').hidden=!inC;const po=n==='porte';document.body.classList.toggle('porte',po);$('hero').classList.toggle('ouv',po);$('hero').hidden=!po&&n!=='accueil'&&n!=='globe';$('hero').classList.toggle('plein',n==='globe');G.mode(po||n==='globe',po);
@@ -360,11 +364,11 @@ const near=(la,lo)=>{let b='',m=6;lieux().forEach(({n,lat:a,lon:o})=>{if(typeof 
 
 async function shrink(f){const u=URL.createObjectURL(f),im=new Image();try{im.src=u;await im.decode();const k=Math.min(1,1800/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.86));if(!b)throw 0;return b}finally{URL.revokeObjectURL(u)}}
 async function add(files,live,plus={}){
-  if(!files.length)return;albO=true;go('album');const ici=SOLO&&live?await position(6000).catch(()=>null):null,nomIci=ici?near(ici.lat,ici.lon)||await autour(ici,900).then(l=>l[0]?.n||'').catch(()=>''):'';let bad=0,mem=0,refus='';
+  if(!files.length)return;const V=tab==='album'&&albO&&!plus.inst?albA():act,anc=V!==act;if(!V)return;alb=anc?V:'';albO=true;go('album');const ici=SOLO&&live?await position(6000).catch(()=>null):null,nomIci=ici?near(ici.lat,ici.lon)||await autour(ici,900).then(l=>l[0]?.n||'').catch(()=>''):'';let bad=0,mem=0,refus='';
   for(const f of files){$('amsg').textContent='Préparation…';try{
     const vid=f.type.startsWith('video/');if(vid&&!/mp4|webm/.test(f.type)){refus='Seuls les clips MP4 ou WebM sont acceptés.';continue}if(vid&&f.size>31e6){refus='Clip trop lourd : 30 Mo au maximum, soit une dizaine de secondes.';continue}
     const x=vid?{}:exif(await f.slice(0,262144).arrayBuffer()),blob=vid?f:await shrink(f),id=uid();
-    const meta={k:'f',v:act,t:x.t||(live?Date.now():f.lastModified)||Date.now(),lieu:x.lat!=null?near(x.lat,x.lon):live?nomIci||here:'',...(ici&&x.lat==null?ici:{}),...(x.lat!=null?{lat:x.lat,lon:x.lon}:{}),...(me?{by:me}:{}),...(vid?{vid:1}:{}),...plus};
+    const meta={k:'f',v:V,t:x.t||(live?Date.now():f.lastModified)||Date.now(),lieu:x.lat!=null?near(x.lat,x.lon):live?nomIci||(anc?'':here):'',...(ici&&x.lat==null?ici:{}),...(x.lat!=null?{lat:x.lat,lon:x.lon}:{}),...(me?{by:me}:{}),...(vid?{vid:1}:{}),...plus};
     if(!await idbDo('put',{blob,meta},id).catch(()=>null))mem++;
     queue[id]={blob,meta,src:URL.createObjectURL(blob)};draw();
   }catch{bad++}}
@@ -378,17 +382,18 @@ addEventListener('online',send);
 const quand=t=>new Date(t).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
 const media=o=>o.vid?`<video src="${esc(o.src)}#t=0.1" muted playsinline preload="metadata"></video>`:`<img src="${esc(o.src)}" alt="" loading="lazy">`;
 const tile=o=>{const l=[o.vid?'Clip':'',o.inst?'Instant'+(names[o.by]?' de '+names[o.by]:''):'',o.lieu||''].filter(Boolean).join(', ');return`<button data-f="${esc(o.id)}" aria-label="${o.vid?'Clip':'Photo'} ${esc(o.lieu||'')}">${media(o)}${o.wait?'<i>En attente d\'envoi</i>':l?`<i>${esc(l)}</i>`:''}</button>`};
-let albO=!!window.__direct,albN=0;
+let albO=!!window.__direct,albN=0,alb='',albX=0; // alb : album sans voyage ouvert, sinon vide
+const albA=()=>alb&&items[alb]?alb:act,nomA=(id=albA())=>items[id]?.k==='b'?items[id].nom:items[id]?.album||items[id]?.dest||trip().dest||'',ouvreA=id=>{albO=true;albN=0;albX=0;$('alb-m').textContent=$('amsg').textContent='';$('alb-cf').hidden=true;if(items[id]?.k==='b'){alb=id;draw()}else{alb='';if(id!==act)setT(id);else draw()}scrollTo(0,0)};
 function drawL(){ // un album par voyage, à son nom
-  $('alb-l').hidden=albO;$('alb-d').hidden=!albO;$('alb-t').textContent=trip().dest||'';if(albO)return;
-  put($('alb-g'),trips().map(o=>{const P=photos(o.id),c=P.find(p=>!p.vid)||P[0],n=P.length;return`<button data-alb="${esc(o.id)}"><span class="co">${c?media(c):'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M4 17l5-5 4 4 3-3 4 4M15 9v.1"/></svg>'}</span><span class="tx">${esc(o.dest)}<small>${n?n+(n>1?' photos':' photo'):'Album vide'}</small></span></button>`}).join(''))}
-const nomF2=(o,i)=>trip().dest.replace(/[\\/:*?"<>|]/g,' ').trim()+' '+String(i+1).padStart(2,'0')+'.'+(o.vid?/webm/.test(queue[o.id]?.blob.type)?'webm':'mp4':'jpg');
-const fichA=()=>photos().map((o,i)=>queue[o.id]&&new File([queue[o.id].blob],nomF2(o,i),{type:queue[o.id].blob.type||'image/jpeg'})).filter(Boolean);
+  $('alb-l').hidden=albO;$('alb-d').hidden=!albO;$('alb-t').textContent=nomA();$('alb-d').classList.toggle('anc',!!alb);$('alb-x').hidden=!alb;$('alb-x').textContent=albX?'Confirmer : supprimer « '+nomA()+' » et ses '+photos(alb).length+' photo(s)':'Supprimer cet album';if(albO)return;
+  put($('alb-g'),[...trips(),...all('b').sort((a,b)=>b.o-a.o)].map(o=>{const P=photos(o.id),c=P.find(p=>!p.vid)||P[0],n=P.length;return`<button data-alb="${esc(o.id)}"><span class="co">${c?media(c):'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M4 17l5-5 4 4 3-3 4 4M15 9v.1"/></svg>'}</span><span class="tx">${esc(nomA(o.id))}<small>${n?n+(n>1?' photos':' photo'):'Album vide'}</small></span></button>`}).join(''))}
+const nomF2=(o,i)=>nomA().replace(/[\\/:*?"<>|]/g,' ').trim()+' '+String(i+1).padStart(2,'0')+'.'+(o.vid?/webm/.test(queue[o.id]?.blob.type)?'webm':'mp4':'jpg');
+const fichA=()=>photos(albA()).map((o,i)=>queue[o.id]&&new File([queue[o.id].blob],nomF2(o,i),{type:queue[o.id].blob.type||'image/jpeg'})).filter(Boolean);
 function drawP(){
-  drawL();const P=photos();
-  put($('gal'),P.length?`<div class="gal">${P.map(tile).join('')}</div>`:`<div class="vide"><svg viewBox="0 0 210 150" aria-hidden="true"><rect x="30" y="34" width="82" height="96" fill="#fff" transform="rotate(-9 70 80)"/><rect x="38" y="42" width="66" height="62" fill="#ffd27a" transform="rotate(-9 70 80)"/><circle cx="82" cy="58" r="10" fill="#ff8f5a"/><rect x="98" y="30" width="82" height="96" fill="#fff" transform="rotate(7 140 78)"/><rect x="106" y="38" width="66" height="62" fill="#015a70" transform="rotate(7 140 78)"/><path d="M122 70q18-18 40 2q-22 16-40-2ZM125 71l-13-10-2 20Z" fill="#ffc72e"/></svg><h3>Votre album commence ici</h3><p>Chaque photo est rangée par jour, avec son lieu.</p><button data-cam>Première photo</button></div>`);
-  $('fbox').hidden=!P.length;const F=SOLO&&P.length;$('alb-s').hidden=!F;if(F){albN=albN<P.length?albN:0;$('alb-st').textContent='L\'album « '+trip().dest+' » reste dans Mes albums. Vous pouvez aussi copier ses '+P.length+' fichiers dans votre téléphone, nommés « '+trip().dest+' 01 », « 02 »…';let ok=false;try{ok=!!navigator.canShare?.({files:[new File(['x'],'a.jpg',{type:'image/jpeg'})]})}catch{}$('alb-p').hidden=!ok;$('alb-p').textContent=P.length>10?'Partager '+(albN+1)+' à '+Math.min(albN+10,P.length):'Partager'}
-  const R=P.slice(-3).reverse();put($('recent'),R.length===3?`<div class="gal" style="margin-top:0">${R.map(tile).join('')}</div>`:'');
+  drawL();let P=photos(albA());
+  put($('gal'),P.length?`<div class="gal">${P.map(tile).join('')}</div>`:`<div class="vide"><svg viewBox="0 0 210 150" aria-hidden="true"><rect x="30" y="34" width="82" height="96" fill="#fff" transform="rotate(-9 70 80)"/><rect x="38" y="42" width="66" height="62" fill="#ffd27a" transform="rotate(-9 70 80)"/><circle cx="82" cy="58" r="10" fill="#ff8f5a"/><rect x="98" y="30" width="82" height="96" fill="#fff" transform="rotate(7 140 78)"/><rect x="106" y="38" width="66" height="62" fill="#015a70" transform="rotate(7 140 78)"/><path d="M122 70q18-18 40 2q-22 16-40-2ZM125 71l-13-10-2 20Z" fill="#ffc72e"/></svg><h3>Votre album commence ici</h3><p>${alb?'Choisissez les photos de ce souvenir dans votre téléphone.':'Chaque photo garde son lieu.'}</p><button ${alb?'data-pick>Choisir des photos':'data-cam>Première photo'}</button></div>`);
+  $('fbox').hidden=!P.length;const F=SOLO&&P.length;$('alb-s').hidden=!F;if(F){albN=albN<P.length?albN:0;$('alb-st').textContent='L\'album « '+nomA()+' » reste dans Mes albums. Vous pouvez aussi copier ses '+P.length+' fichiers dans votre téléphone, nommés « '+nomA()+' 01 », « 02 »…';let ok=false;try{ok=!!navigator.canShare?.({files:[new File(['x'],'a.jpg',{type:'image/jpeg'})]})}catch{}$('alb-p').hidden=!ok;$('alb-p').textContent=P.length>10?'Partager '+(albN+1)+' à '+Math.min(albN+10,P.length):'Partager'}
+  P=photos();const R=P.slice(-3).reverse();put($('recent'),R.length===3?`<div class="gal" style="margin-top:0">${R.map(tile).join('')}</div>`:'');
   const A=list('a').sort((a,b)=>b.o-a.o);
   put($('lan'),A.map(o=>`<article class="an"><div style="display:flex;justify-content:space-between;align-items:center"><h3>${esc(o.lieu)}</h3>${x(o.id,o.lieu)}</div><p>${esc(o.txt)}</p><small>${(o.src||[]).filter(r=>/^https?:/.test(r.url)).map(r=>`<a href="${esc(r.url)}">${esc(r.title||'Source')}</a>`).join('')||'Sans source en ligne : à vérifier'}</small></article>`).join(''));
   const M=[...new Set([...all('m').map(o=>o.uid),...P.map(o=>o.by)].filter(Boolean))],need=M.filter(i=>!(i in names));
@@ -397,7 +402,7 @@ function drawP(){
   $('join').hidden=!me||!!items['m-'+me];
 }
 let cur=null,arm=0;
-function openP(id){const o=photos().find(r=>r.id===id);if(!o)return;cur=id;arm=0;$('d-img').hidden=!!o.vid;$('d-vid').hidden=!o.vid;if(o.vid)$('d-vid').src=o.src;else $('d-img').src=o.src;$('d-info').textContent=names[o.by]?'Par '+names[o.by]:'';$('d-lieu').value=o.lieu||'';$('d-del').textContent='Supprimer la photo';$('dlg').showModal()}
+function openP(id){const o=photos(albA()).find(r=>r.id===id)||photos().find(r=>r.id===id);if(!o)return;$('d-an').hidden=items[o.v]?.k==='b';cur=id;arm=0;$('d-img').hidden=!!o.vid;$('d-vid').hidden=!o.vid;if(o.vid)$('d-vid').src=o.src;else $('d-img').src=o.src;$('d-info').textContent=names[o.by]?'Par '+names[o.by]:'';$('d-lieu').value=o.lieu||'';$('d-del').textContent='Supprimer la photo';$('dlg').showModal()}
 
 /* Anecdotes */
 let asking=0;
@@ -655,7 +660,7 @@ function initA(){
   if(ses)jeton().then(relire).then(async()=>{let d='';try{d=localStorage.getItem(DV)}catch{}if(d){nouv=await rpc('nouvelles',{p_depuis:d});pastilleA()}}).then(()=>rpc('voyages_suivis')).then(l=>{suiv=l;drawG()}).catch(()=>{})}
 
 /* Convertisseur de l'accueil : taux du jour gardés pour le hors connexion */
-const VER=13,NEUF=['Mes albums : un album au nom de chaque voyage','Plus de dates sur les photos ni dans les vidéos','Mot de passe visible à la création du profil','Réservations : scannez vos billets et importez vos hôtels','L\'application s\'appelle maintenant Follow Me','Photo de profil sur votre pastille','Page Amis : profil, abonnés, photos partagées, j\'aime et commentaires','Convertisseur de monnaie sur l\'accueil, avec les taux du jour','Vidéos avec le son, et QR code à la fin de la présentation','Urgences, phrases utiles, obligatoire et interdit'];
+const VER=14,NEUF=['Créer un album pour un ancien voyage','Renommer un album','Mes albums : un album au nom de chaque voyage','Plus de dates sur les photos ni dans les vidéos','Mot de passe visible à la création du profil','Réservations : scannez vos billets et importez vos hôtels','L\'application s\'appelle maintenant Follow Me','Photo de profil sur votre pastille','Page Amis : profil, abonnés, photos partagées, j\'aime et commentaires','Convertisseur de monnaie sur l\'accueil, avec les taux du jour','Vidéos avec le son, et QR code à la fin de la présentation','Urgences, phrases utiles, obligatoire et interdit'];
 let TX=null,cv={de:'',a:'EUR',v:''},cvT='';try{TX=JSON.parse(localStorage.getItem('voyage-taux')||'null')}catch{}
 const tx=c=>{if(c==='EUR')return 1;const t=trip();if(c===t.dev&&t.tauxm&&num(t.taux))return num(t.taux);return TX?.r?.[c]||(c===t.dev?num(t.taux):0)};
 const joli=n=>!isFinite(n)?'':n.toLocaleString('fr-FR',{maximumFractionDigits:n>=1000?0:2,minimumFractionDigits:n>=1000||Number.isInteger(n)?0:2});
@@ -970,15 +975,22 @@ let last,tt;
 function start(s){
   s=s||{};
   $('nav').innerHTML=TABS.map(([i,n,p])=>`<button id="n-${i}"><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${n}</button>`).join('');
-  TABS.forEach(([i])=>$('n-'+i).onclick=()=>{if(i==='album'&&!window.__direct){albO=false;go(i);draw()}else go(i)});
+  TABS.forEach(([i])=>$('n-'+i).onclick=()=>{if(i==='album'&&!window.__direct){albO=false;alb='';go(i);draw()}else go(i)});
   $('subn').innerHTML=SUB.map(([i,n])=>`<button id="s-${i}">${n}</button>`).join('');SUB.forEach(([i])=>$('s-'+i).onclick=()=>go(i));
   const vers=i=>{go('infos');$(i)?.scrollIntoView({block:'start'});scrollBy(0,-12)};$('h-urg').onclick=()=>vers('x-urg');$('h-phr').onclick=()=>vers('x-phr');
-  $('alb-g').onclick=e=>{const b=e.target.closest('[data-alb]');if(b){albO=true;albN=0;if(b.dataset.alb!==act)setT(b.dataset.alb);else draw();scrollTo(0,0)}};$('alb-r').onclick=()=>{albO=false;draw();scrollTo(0,0)};
+  $('alb-g').onclick=e=>{const b=e.target.closest('[data-alb]');if(b)ouvreA(b.dataset.alb)};$('alb-r').onclick=()=>{albO=false;alb='';draw();scrollTo(0,0)};
+  const plie=(b,f,i,v='')=>{const h=f.hidden=!f.hidden;b.setAttribute('aria-expanded',!h);if(!h){i.value=v;i.focus()}};
+  $('alb-n').onclick=()=>plie($('alb-n'),$('alb-nf'),$('alb-nn'));$('alb-c').onclick=()=>plie($('alb-c'),$('alb-cf'),$('alb-cn'),nomA());
+  $('alb-nf').onsubmit=e=>{e.preventDefault();const nom=$('alb-nn').value.trim();if(!nom)return;const id='b-'+uid();$('alb-nf').hidden=true;$('alb-n').setAttribute('aria-expanded',false);save(id,{k:'b',v:id,nom,o:Date.now()});ouvreA(id)};
+  $('alb-cf').onsubmit=e=>{e.preventDefault();const nom=$('alb-cn').value.trim(),id=albA();if(!nom||!items[id])return;$('alb-cf').hidden=true;$('alb-c').setAttribute('aria-expanded',false);save(id,{...items[id],[alb?'nom':'album']:nom})};
+  $('alb-x').onclick=async()=>{const V=alb;if(!V)return;if(!albX){albX=1;draw();setTimeout(()=>{albX=0;draw()},6000);return}
+    for(const i of Object.keys(queue))if(queue[i].meta.v===V){delete queue[i];await idbDo('delete',i).catch(()=>{})}
+    all('f').filter(o=>o.v===V).forEach(o=>{assets?.delete(o.asset).catch(()=>{});save(o.id,null)});albX=0;alb='';albO=false;save(V,null);scrollTo(0,0)};
   $('alb-e').onclick=async()=>{const L=fichA(),b=$('alb-e');b.disabled=true;for(let i=0;i<L.length;i++){$('alb-m').textContent='Enregistrement '+(i+1)+' sur '+L.length+'…';const u=URL.createObjectURL(L[i]),a=document.createElement('a');a.href=u;a.download=L[i].name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);await new Promise(q=>setTimeout(q,450))}$('alb-m').textContent='Terminé : '+L.length+' fichier(s) dans les téléchargements. Si Chrome demande une autorisation, acceptez et recommencez.';b.disabled=false};
-  $('alb-p').onclick=async()=>{const L=fichA(),P=L.slice(albN,albN+10);try{await navigator.share({files:P,title:trip().dest});albN=albN+10<L.length?albN+10:0;$('alb-m').textContent='';draw()}catch(e){if(e?.name!=='AbortError')$('alb-m').textContent='Le partage a été refusé. Utilisez Enregistrer.'}};
+  $('alb-p').onclick=async()=>{const L=fichA(),P=L.slice(albN,albN+10);try{await navigator.share({files:P,title:nomA()});albN=albN+10<L.length?albN+10:0;$('alb-m').textContent='';draw()}catch(e){if(e?.name!=='AbortError')$('alb-m').textContent='Le partage a été refusé. Utilisez Enregistrer.'}};
   $('h-photo').onclick=$('a-photo').onclick=()=>$('cam').click();$('a-gal').onclick=()=>$('pick').click();$('h-lieu').onclick=()=>go('autour');
   $('cam').onchange=$('pick').onchange=e=>{const f=[...e.target.files],l=e.target.id==='cam';e.target.value='';add(f,l)};
-  document.addEventListener('click',e=>{const f=e.target.closest('[data-f]');if(f)openP(f.dataset.f);if(e.target.closest('[data-cam]'))$('cam').click();const c=e.target.closest('[data-close]');if(c)c.closest('dialog').close()});
+  document.addEventListener('click',e=>{const f=e.target.closest('[data-f]');if(f)openP(f.dataset.f);if(e.target.closest('[data-cam]'))$('cam').click();if(e.target.closest('[data-pick]'))$('pick').click();const c=e.target.closest('[data-close]');if(c)c.closest('dialog').close()});
   $('dlg').onclose=()=>{$('d-vid').pause();$('d-vid').removeAttribute('src')};
   $('film').onclose=()=>run++;
   $('d-lieu').onchange=e=>{const v=e.target.value.trim();if(queue[cur]){queue[cur].meta.lieu=v;idbDo('put',{blob:queue[cur].blob,meta:queue[cur].meta},cur).catch(()=>{});draw()}else if(items[cur])save(cur,{...items[cur],lieu:v})};
@@ -1043,7 +1055,7 @@ function start(s){
     const n=trip().dest,h='<!DOCTYPE html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Carnet '+esc(n)+'</title><style>body{background:#040a18;color:#fff;font:17px/1.5 system-ui,sans-serif;margin:0 auto;max-width:640px;padding:20px}h2{color:#ffd21f;margin:28px 0 6px}li{padding:8px 0;border-bottom:1px solid #213a68;list-style:none;overflow-wrap:anywhere}ul{padding:0;margin:0}</style><h1>'+esc(n)+'</h1>'+carnet().map(r=>'<h2>'+esc(r[0])+'</h2><ul>'+r[1].map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>').join('')+'<p>Carnet enregistré le '+esc(quand(Date.now()))+'.</p></html>';
     try{await dl.save({filename:'carnet-'+(n.normalize('NFD').replace(/[^a-zA-Z0-9]+/g,'-').toLowerCase()||'voyage')+'.html',data:new Blob([h],{type:'text/html'})});$('ofmsg').textContent='Carnet enregistré. Ouvrez-le une fois avant de partir pour vérifier.'}catch(e){$('ofmsg').textContent=e?.code==='declined'?'Enregistrement annulé.':'Le téléphone a refusé le fichier. Utilisez « Copier le texte », ou ouvrez l\'application dans Chrome.'}};
   let sure='';$('t-del').onclick=()=>{const V=act;if(sure!==V){sure=V;$('t-del').textContent='Confirmer : supprimer '+trip().dest+' et ses '+photos().length+' photo(s) pour tout le monde';setTimeout(()=>{sure='';$('t-del').textContent='Supprimer ce voyage'},6000);return}
-    sure='';$('t-del').textContent='Supprimer ce voyage';const L=Object.entries(items).filter(([i,o])=>i!==V&&!['t','m','g','r','s'].includes(o.k)&&mine(o));
+    sure='';$('t-del').textContent='Supprimer ce voyage';const L=Object.entries(items).filter(([i,o])=>i!==V&&!['t','m','g','r','s','b'].includes(o.k)&&mine(o));
     Object.keys(queue).forEach(i=>{if(mine(queue[i].meta)){delete queue[i];idbDo('delete',i).catch(()=>{})}});
     L.forEach(([i,o])=>{if(o.doc)docDo('delete',i).catch(()=>{});if(o.k==='f')assets?.delete(o.asset).catch(()=>{});save(i,null)});if(SOLO&&ses)rpc('retirer_voyage',{p_cle:V}).then(efface).catch(()=>{});save(V,null);setT(act);scrollTo(0,0)};
   $('fv').onsubmit=e=>{e.preventDefault();const nom=$('v-nom').value.trim();if(!nom)return;save(uid(),{k:'v',v:act,nom,cat:$('v-cat').value,o:Date.now()});$('v-nom').value=''};
