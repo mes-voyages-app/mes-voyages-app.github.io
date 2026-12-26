@@ -25,11 +25,16 @@ create table if not exists public.photos(
   id uuid primary key default gen_random_uuid(), auteur uuid not null references public.profils(id) on delete cascade,
   voyage uuid not null references public.voyages(id) on delete cascade, chemin text not null unique,
   lieu text not null default '' check (char_length(lieu) <= 100), pris timestamptz not null, cree timestamptz not null default now());
+-- Une publication est une ligne sans voyage : un texte, une photo, ou les deux
+alter table public.photos alter column voyage drop not null;
+alter table public.photos alter column chemin drop not null;
+alter table public.photos add column if not exists texte text not null default '' check (char_length(texte) <= 1000);
 create index if not exists photos_auteur on public.photos(auteur, cree desc);
 create index if not exists photos_voyage on public.photos(voyage);
 create table if not exists public.jaime(
   photo uuid not null references public.photos(id) on delete cascade, auteur uuid not null references public.profils(id) on delete cascade,
   cree timestamptz not null default now(), primary key (photo, auteur));
+alter table public.jaime add column if not exists val smallint not null default 1 check (val in (1, -1));
 create table if not exists public.commentaires(
   id uuid primary key default gen_random_uuid(), photo uuid not null references public.photos(id) on delete cascade,
   auteur uuid not null references public.profils(id) on delete cascade, texte text not null check (char_length(texte) between 1 and 500), cree timestamptz not null default now());
@@ -61,14 +66,15 @@ create or replace function public.carte(p_id uuid) returns jsonb language sql st
   select jsonb_build_object('id', p.id, 'pseudo', p.pseudo, 'bio', p.bio,
     'abonnes', (select count(*) from public.suivis where suivi = p.id and accepte),
     'abonnements', (select count(*) from public.suivis where suiveur = p.id and accepte),
-    'photos', (select count(*) from public.photos where auteur = p.id),
+    'photos', (select count(*) from public.photos where auteur = p.id and voyage is not null),
     'lien', coalesce((select case when accepte then 'ok' else 'attente' end from public.suivis where suiveur = auth.uid() and suivi = p.id), ''),
     'me_suit', exists (select 1 from public.suivis where suiveur = p.id and suivi = auth.uid() and accepte))
   from public.profils p where p.id = p_id $$;
 create or replace function public.fiche_photo(p public.photos) returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('id', p.id, 'auteur', p.auteur, 'pseudo', (select pseudo from public.profils where id = p.auteur), 'chemin', p.chemin, 'lieu', p.lieu, 'pris', p.pris, 'cree', p.cree,
     'voyage', p.voyage, 'dest', (select dest from public.voyages where id = p.voyage),
-    'jaime', (select count(*) from public.jaime where photo = p.id), 'moi', exists (select 1 from public.jaime where photo = p.id and auteur = auth.uid()),
+    'texte', p.texte, 'libre', p.voyage is null, 'jaime', (select count(*) from public.jaime where photo = p.id and val = 1), 'pas', (select count(*) from public.jaime where photo = p.id and val = -1),
+    'moi', exists (select 1 from public.jaime where photo = p.id and auteur = auth.uid() and val = 1), 'moipas', exists (select 1 from public.jaime where photo = p.id and auteur = auth.uid() and val = -1),
     'com', (select count(*) from public.commentaires where photo = p.id)) $$;
 
 -- Profil
@@ -136,8 +142,14 @@ declare r uuid; m uuid := public.moi(); begin
 create or replace function public.ajouter_photo(p_voyage uuid, p_chemin text, p_lieu text, p_pris timestamptz) returns uuid language plpgsql security definer set search_path = '' as $$
 declare r uuid; m uuid := public.moi(); begin
   if not exists (select 1 from public.voyages where id = p_voyage and auteur = m) or p_chemin !~ ('^' || m::text || '/[A-Za-z0-9-]{8,60}\.jpg$') then raise exception 'impossible'; end if;
-  if (select count(*) from public.photos where auteur = m) >= 300 then raise exception 'limite de photos'; end if;
+  if (select count(*) from public.photos where auteur = m and voyage is not null) >= 300 then raise exception 'limite de photos'; end if;
   insert into public.photos(auteur, voyage, chemin, lieu, pris) values (m, p_voyage, p_chemin, left(coalesce(p_lieu, ''), 100), p_pris) returning id into r; return r; end $$;
+create or replace function public.publier(p_texte text, p_chemin text, p_lieu text) returns uuid language plpgsql security definer set search_path = '' as $$
+declare r uuid; m uuid := public.moi(); t text := left(trim(coalesce(p_texte, '')), 1000); begin
+  if (t = '' and p_chemin is null) or (p_chemin is not null and p_chemin !~ ('^' || m::text || '/[A-Za-z0-9-]{8,60}\.jpg$')) then raise exception 'impossible'; end if;
+  if (select count(*) from public.photos where auteur = m and voyage is null and cree > now() - interval '1 day') >= 30 then raise exception 'trop de publications'; end if;
+  if (select count(*) from public.photos where auteur = m and voyage is null) >= 1000 then raise exception 'trop de publications'; end if;
+  insert into public.photos(auteur, chemin, lieu, pris, texte) values (m, p_chemin, left(trim(coalesce(p_lieu, '')), 100), now(), t) returning id into r; return r; end $$;
 create or replace function public.supprimer_photo(p_id uuid) returns text language sql security definer set search_path = '' as $$
   delete from public.photos where id = p_id and auteur = public.moi() returning chemin $$;
 create or replace function public.retirer_voyage(p_cle text) returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -164,11 +176,15 @@ create or replace function public.voyages_suivis() returns jsonb language sql st
   from (select * from public.voyages x where public.moi() is not null and x.auteur <> auth.uid() and public.peut_voir(x.auteur) and x.lat is not null order by dep desc limit 100) v join public.profils p on p.id = v.auteur $$;
 
 -- J'aime et commentaires
-create or replace function public.aimer(p_photo uuid) returns jsonb language plpgsql security definer set search_path = '' as $$
+create or replace function public.reagir(p_photo uuid, p_val int) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare m uuid := public.moi(); begin
-  if not exists (select 1 from public.photos where id = p_photo and public.peut_voir(auteur)) then raise exception 'impossible'; end if;
-  delete from public.jaime where photo = p_photo and auteur = m; if not found then insert into public.jaime(photo, auteur) values (p_photo, m); end if;
-  return jsonb_build_object('n', (select count(*) from public.jaime where photo = p_photo), 'moi', exists (select 1 from public.jaime where photo = p_photo and auteur = m)); end $$;
+  if p_val not in (1, -1) or not exists (select 1 from public.photos where id = p_photo and public.peut_voir(auteur)) then raise exception 'impossible'; end if;
+  delete from public.jaime where photo = p_photo and auteur = m and val = p_val;
+  if not found then insert into public.jaime(photo, auteur, val) values (p_photo, m, p_val) on conflict (photo, auteur) do update set val = excluded.val, cree = now(); end if;
+  return (select jsonb_build_object('n', count(*) filter (where val = 1), 'pas', count(*) filter (where val = -1),
+    'moi', coalesce(bool_or(auteur = m and val = 1), false), 'moipas', coalesce(bool_or(auteur = m and val = -1), false)) from public.jaime where photo = p_photo); end $$;
+create or replace function public.aimer(p_photo uuid) returns jsonb language sql security definer set search_path = '' as $$
+  select public.reagir(p_photo, 1) $$;
 create or replace function public.commentaires_de(p_photo uuid) returns jsonb language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'auteur', c.auteur, 'pseudo', p.pseudo, 'texte', c.texte, 'cree', c.cree, 'efface', c.auteur = auth.uid() or f.auteur = auth.uid(), 'mien', c.auteur = auth.uid()) order by c.cree), '[]')
   from public.commentaires c join public.profils p on p.id = c.auteur join public.photos f on f.id = c.photo
@@ -186,7 +202,7 @@ declare m uuid := public.moi(); begin
   insert into public.signalements(auteur, genre, cible, motif) values (m, p_genre, p_cible, left(coalesce(p_motif, ''), 300)); end $$;
 create or replace function public.nouvelles(p_depuis timestamptz) returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('demandes', (select count(*) from public.suivis where suivi = public.moi() and not accepte),
-    'jaime', (select count(*) from public.jaime j join public.photos f on f.id = j.photo where f.auteur = auth.uid() and j.auteur <> auth.uid() and j.cree > p_depuis),
+    'jaime', (select count(*) from public.jaime j join public.photos f on f.id = j.photo where f.auteur = auth.uid() and j.auteur <> auth.uid() and j.val = 1 and j.cree > p_depuis),
     'commentaires', (select coalesce(jsonb_agg(x), '[]') from (select p.pseudo, c.texte, c.photo, c.cree from public.commentaires c join public.photos f on f.id = c.photo join public.profils p on p.id = c.auteur
       where f.auteur = auth.uid() and c.auteur <> auth.uid() and c.cree > p_depuis order by c.cree desc limit 20) x)) $$;
 create or replace function public.supprimer_compte() returns void language plpgsql security definer set search_path = '' as $$
@@ -195,7 +211,7 @@ begin if auth.uid() is null then raise exception 'connexion requise' using errco
 -- Seules les personnes connectées peuvent appeler ces fonctions
 do $$ declare f record; begin
   for f in select p.oid::regprocedure as s, p.proname as n from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in
-    ('moi','bloques_entre','peut_voir','peut_voir_dossier','carte','fiche_photo','mon_profil','creer_profil','modifier_bio','mettre_avatar','avatars','chercher','voir_profil','suivre','ne_plus_suivre','accepter','retirer_abonne','bloquer','debloquer','mes_listes','publier_voyage','ajouter_photo','supprimer_photo','retirer_voyage','fil','voir_voyage','mes_partages','voyages_suivis','aimer','commentaires_de','commenter','supprimer_commentaire','signaler','nouvelles','supprimer_compte') loop
+    ('moi','bloques_entre','peut_voir','peut_voir_dossier','carte','fiche_photo','mon_profil','creer_profil','modifier_bio','mettre_avatar','avatars','chercher','voir_profil','suivre','ne_plus_suivre','accepter','retirer_abonne','bloquer','debloquer','mes_listes','publier_voyage','ajouter_photo','supprimer_photo','retirer_voyage','fil','voir_voyage','mes_partages','voyages_suivis','publier','reagir','aimer','commentaires_de','commenter','supprimer_commentaire','signaler','nouvelles','supprimer_compte') loop
     execute format('revoke all on function %s from public, anon, authenticated', f.s);
     if f.n not in ('moi','bloques_entre','peut_voir','carte','fiche_photo') then execute format('grant execute on function %s to authenticated', f.s); end if;
   end loop; end $$;
