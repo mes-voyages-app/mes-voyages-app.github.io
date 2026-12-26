@@ -46,8 +46,15 @@ create table if not exists public.signalements(
   id bigint generated always as identity primary key, auteur uuid references public.profils(id) on delete set null,
   genre text not null check (genre in ('photo','commentaire','profil')), cible uuid not null, motif text not null default '' check (char_length(motif) <= 300), cree timestamptz not null default now());
 
+-- Rappels de l'instant du jour : le téléphone fournit des autorisations signées à l'avance, une par jour
+create table if not exists public.rappels(
+  endpoint text primary key check (char_length(endpoint) <= 1000 and endpoint ~ '^https://(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)/[A-Za-z0-9_/.:?=&%~+-]+$'),
+  profil uuid not null references public.profils(id) on delete cascade, cle text not null check (cle ~ '^[A-Za-z0-9_-]{80,100}$'),
+  envois jsonb not null default '[]', prochain timestamptz, teste timestamptz, statut int, cree timestamptz not null default now());
+create index if not exists rappels_prochain on public.rappels(prochain);
+
 do $$ declare t text; begin
-  foreach t in array array['profils','suivis','blocages','voyages','photos','jaime','commentaires','vues','signalements'] loop
+  foreach t in array array['rappels','profils','suivis','blocages','voyages','photos','jaime','commentaires','vues','signalements'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon, authenticated', t);
   end loop; end $$;
@@ -205,16 +212,61 @@ create or replace function public.nouvelles(p_depuis timestamptz) returns jsonb 
     'jaime', (select count(*) from public.jaime j join public.photos f on f.id = j.photo where f.auteur = auth.uid() and j.auteur <> auth.uid() and j.val = 1 and j.cree > p_depuis),
     'commentaires', (select coalesce(jsonb_agg(x), '[]') from (select p.pseudo, c.texte, c.photo, c.cree from public.commentaires c join public.photos f on f.id = c.photo join public.profils p on p.id = c.auteur
       where f.auteur = auth.uid() and c.auteur <> auth.uid() and c.cree > p_depuis order by c.cree desc limit 20) x)) $$;
+-- Notifications
+create or replace function public.pousser(p_endpoint text, p_cle text, p_jeton text) returns int language plpgsql security definer set search_path = extensions, pg_temp as $$
+declare st int; begin
+  if to_regtype('extensions.http_request') is null then execute 'create extension if not exists http with schema extensions'; end if;
+  execute 'select status from extensions.http((''POST'', $1, array[extensions.http_header(''Authorization'', $2), extensions.http_header(''TTL'', ''7200''), extensions.http_header(''Urgency'', ''high'')], ''application/octet-stream'', '''')::extensions.http_request)'
+    into st using p_endpoint, 'vapid t=' || p_jeton || ', k=' || p_cle;
+  return st; exception when others then return 0; end $$;
+create or replace function public.rappels_actifs() returns boolean language plpgsql stable security definer set search_path = '' as $$
+declare b boolean; begin execute 'select exists (select 1 from cron.job where jobname = ''follow-me-instant'')' into b; return b; exception when others then return false; end $$;
+create or replace function public.programmer_rappels(p_endpoint text, p_cle text, p_envois jsonb) returns boolean language plpgsql security definer set search_path = '' as $$
+declare m uuid := public.moi(); e jsonb; begin
+  if jsonb_typeof(p_envois) <> 'array' or jsonb_array_length(p_envois) > 40 then raise exception 'impossible'; end if;
+  select coalesce(jsonb_agg(jsonb_build_object('t', (x->>'t')::bigint, 'j', x->>'j') order by (x->>'t')::bigint), '[]') into e from jsonb_array_elements(p_envois) x
+    where x->>'j' ~ '^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{80,100}$' and char_length(x->>'j') <= 700 and to_timestamp((x->>'t')::bigint) between now() and now() + interval '45 days';
+  insert into public.rappels(endpoint, profil, cle, envois, prochain) values (p_endpoint, m, p_cle, e, to_timestamp((e->0->>'t')::bigint))
+    on conflict (endpoint) do update set profil = excluded.profil, cle = excluded.cle, envois = excluded.envois, prochain = excluded.prochain;
+  delete from public.rappels where profil = m and endpoint not in (select endpoint from public.rappels where profil = m order by (endpoint = p_endpoint) desc, cree desc limit 4);
+  return public.rappels_actifs(); end $$;
+create or replace function public.arreter_rappels(p_endpoint text) returns void language sql security definer set search_path = '' as $$
+  delete from public.rappels where endpoint = p_endpoint and profil = public.moi() $$;
+create or replace function public.tester_rappel(p_endpoint text, p_jeton text) returns int language plpgsql security definer set search_path = '' as $$
+declare r public.rappels; begin
+  if p_jeton !~ '^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$' or char_length(p_jeton) > 900 then raise exception 'impossible'; end if;
+  update public.rappels set teste = now() where endpoint = p_endpoint and profil = public.moi() and (teste is null or teste < now() - interval '5 seconds') returning * into r;
+  if r.endpoint is null then raise exception 'trop de demandes'; end if;
+  return public.pousser(r.endpoint, r.cle, p_jeton); end $$;
+create or replace function public.envoyer_rappels() returns int language plpgsql security definer set search_path = '' as $$
+declare r public.rappels; e jsonb; st int; n int := 0; reste jsonb; begin
+  for r in select * from public.rappels where prochain <= now() order by prochain limit 40 for update skip locked loop
+    select x into e from jsonb_array_elements(r.envois) x where to_timestamp((x->>'t')::bigint) between now() - interval '90 minutes' and now() order by (x->>'t')::bigint desc limit 1;
+    st := case when e is null then null else public.pousser(r.endpoint, r.cle, e->>'j') end;
+    if st in (404, 410) then delete from public.rappels where endpoint = r.endpoint; continue; end if;
+    if (st = 0 or st >= 500) and to_timestamp((e->>'t')::bigint) > now() - interval '15 minutes' then update public.rappels set statut = st, prochain = now() + interval '2 minutes' where endpoint = r.endpoint; continue; end if;
+    select coalesce(jsonb_agg(x order by (x->>'t')::bigint), '[]') into reste from jsonb_array_elements(r.envois) x where to_timestamp((x->>'t')::bigint) > now();
+    update public.rappels set envois = reste, prochain = to_timestamp((reste->0->>'t')::bigint), statut = coalesce(st, statut) where endpoint = r.endpoint;
+    if st between 200 and 299 then n := n + 1; end if;
+  end loop; return n; end $$;
 create or replace function public.supprimer_compte() returns void language plpgsql security definer set search_path = '' as $$
 begin if auth.uid() is null then raise exception 'connexion requise' using errcode = '42501'; end if; delete from auth.users where id = auth.uid(); end $$;
 
 -- Seules les personnes connectées peuvent appeler ces fonctions
 do $$ declare f record; begin
   for f in select p.oid::regprocedure as s, p.proname as n from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in
-    ('moi','bloques_entre','peut_voir','peut_voir_dossier','carte','fiche_photo','mon_profil','creer_profil','modifier_bio','mettre_avatar','avatars','chercher','voir_profil','suivre','ne_plus_suivre','accepter','retirer_abonne','bloquer','debloquer','mes_listes','publier_voyage','ajouter_photo','supprimer_photo','retirer_voyage','fil','voir_voyage','mes_partages','voyages_suivis','publier','reagir','aimer','commentaires_de','commenter','supprimer_commentaire','signaler','nouvelles','supprimer_compte') loop
+    ('moi','bloques_entre','peut_voir','peut_voir_dossier','carte','fiche_photo','mon_profil','creer_profil','modifier_bio','mettre_avatar','avatars','chercher','voir_profil','suivre','ne_plus_suivre','accepter','retirer_abonne','bloquer','debloquer','mes_listes','publier_voyage','ajouter_photo','supprimer_photo','retirer_voyage','fil','voir_voyage','mes_partages','voyages_suivis','publier','reagir','aimer','commentaires_de','commenter','supprimer_commentaire','signaler','nouvelles','supprimer_compte','pousser','rappels_actifs','programmer_rappels','arreter_rappels','tester_rappel','envoyer_rappels') loop
     execute format('revoke all on function %s from public, anon, authenticated', f.s);
-    if f.n not in ('moi','bloques_entre','peut_voir','carte','fiche_photo') then execute format('grant execute on function %s to authenticated', f.s); end if;
+    if f.n not in ('moi','bloques_entre','peut_voir','carte','fiche_photo','pousser','rappels_actifs','envoyer_rappels') then execute format('grant execute on function %s to authenticated', f.s); end if;
   end loop; end $$;
+
+-- Envoi des rappels, chaque minute
+do $$ begin create extension if not exists http with schema extensions; exception when others then raise notice 'http : %', sqlerrm; end $$;
+do $$ begin create extension if not exists pg_cron; exception when others then raise notice 'pg_cron : %', sqlerrm; end $$;
+do $$ begin
+  perform cron.schedule('follow-me-instant', '* * * * *', 'select public.envoyer_rappels()');
+  perform cron.schedule('follow-me-menage', '17 3 * * *', 'delete from cron.job_run_details where end_time < now() - interval ''2 days''');
+exception when others then raise notice 'rappels : %', sqlerrm; end $$;
 
 -- Fichiers photo : dossier privé, visible seulement par l'auteur et ses abonnés acceptés
 insert into storage.buckets(id, name, public, file_size_limit, allowed_mime_types) values ('photos', 'photos', false, 1500000, array['image/jpeg'])

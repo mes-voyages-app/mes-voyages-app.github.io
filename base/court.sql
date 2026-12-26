@@ -4,5 +4,4 @@ do $$ declare r extensions.http_response; begin
   if r.status <> 200 then raise exception 'Fichier introuvable'; end if;
   execute r.content;
 end $$;
-drop extension if exists http;
 select 'Communaute prete' as resultat;

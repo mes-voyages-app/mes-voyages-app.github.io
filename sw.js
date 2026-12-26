@@ -1,5 +1,5 @@
 /* Follow Me : ouverture sans internet. Changer V à chaque mise à jour. */
-const V='voyages-16',F=['./','index.html','terre.js','video.js','resa.js','manifest.webmanifest','icone-192.png','icone-512.png'];
+const V='voyages-17',F=['./','index.html','terre.js','video.js','resa.js','manifest.webmanifest','icone-192.png','icone-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('voyages-')&&n!==V).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
@@ -15,3 +15,6 @@ self.addEventListener('fetch',e=>{
   }else if(/fonts\.(googleapis|gstatic)\.com$/.test(u.hostname))
     e.respondWith(caches.open(V).then(c=>c.match(e.request).then(r=>r||fetch(e.request).then(q=>{c.put(e.request,q.clone());return q}))));
 });
+/* Notification de l'instant du jour */
+self.addEventListener('push',e=>e.waitUntil(self.registration.showNotification('L\'instant du jour',{body:'C\'est le moment ! 2 minutes pour une photo devant vous, puis un selfie.',icon:'icone-192.png',tag:'instant',renotify:true,vibrate:[200,100,200]})));
+self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(async L=>{const c=L.find(x=>new URL(x.url).pathname===new URL('./',self.location).pathname);if(c){try{await c.focus()}catch{}c.postMessage('instant');return}return self.clients.openWindow('./#instant')}))});
