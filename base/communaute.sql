@@ -122,27 +122,36 @@ declare u uuid; m uuid := public.moi(); begin
     'photos', (select count(*) from public.photos where voyage = v.id)) order by v.dep desc), '[]') from public.voyages v where v.auteur = u) else null end); end $$;
 
 -- Abonnements
-create or replace function public.version_base() returns int language sql immutable set search_path = '' as $$ select 22 $$;
+create or replace function public.version_base() returns int language sql immutable set search_path = '' as $$ select 23 $$;
 create or replace function public.prevenir(p_id uuid, p_genre text, p_texte text) returns void language plpgsql security definer set search_path = '' as $$
 declare m uuid := auth.uid(); n text := (select pseudo from public.profils where id = auth.uid()); begin
   insert into public.messages_push(endpoint, genre, pseudo, texte) select q.endpoint, p_genre, n, p_texte from public.rappels q
     where q.profil = p_id and q.actus and not exists (select 1 from public.messages_push x where x.endpoint = q.endpoint and x.genre = p_genre and x.pseudo = n)
       and (select count(*) from public.messages_push where endpoint = q.endpoint) < 20;
 exception when others then null; end $$;
+-- Un lien accepté vaut dans les deux sens
+create or replace function public.lier(p_a uuid, p_b uuid) returns void language sql security definer set search_path = '' as $$
+  insert into public.suivis(suiveur, suivi, accepte) values (p_a, p_b, true), (p_b, p_a, true) on conflict (suiveur, suivi) do update set accepte = true $$;
+create or replace function public.delier(p_a uuid, p_b uuid) returns void language sql security definer set search_path = '' as $$
+  delete from public.suivis where (suiveur = p_a and suivi = p_b) or (suiveur = p_b and suivi = p_a) $$;
 create or replace function public.suivre(p_id uuid) returns text language plpgsql security definer set search_path = '' as $$
 declare m uuid := public.moi(); begin
   if m = p_id or public.bloques_entre(m, p_id) or not exists (select 1 from public.profils where id = p_id) then raise exception 'impossible'; end if;
   if (select count(*) from public.suivis where suiveur = m and cree > now() - interval '1 day') >= 60 then raise exception 'trop de demandes'; end if;
+  -- déjà suivi par cette personne, ou demande reçue d'elle : le lien devient mutuel tout de suite
+  if exists (select 1 from public.suivis where suiveur = p_id and suivi = m) then
+    if not exists (select 1 from public.suivis where suiveur = m and suivi = p_id and accepte) then perform public.lier(m, p_id); perform public.prevenir(p_id, 'accepte', 'vous suit aussi : vous voyez vos publications tous les deux.'); end if;
+    return 'ok'; end if;
   insert into public.suivis(suiveur, suivi) values (m, p_id) on conflict do nothing;
-  if found then perform public.prevenir(p_id, 'demande', case when exists (select 1 from public.suivis where suiveur = p_id and suivi = m and accepte) then 'souhaite s''abonner en retour.' else 'souhaite s''abonner à vous.' end); end if;
+  if found then perform public.prevenir(p_id, 'demande', 'souhaite que vous vous suiviez.'); end if;
   return (select case when accepte then 'ok' else 'attente' end from public.suivis where suiveur = m and suivi = p_id); end $$;
 create or replace function public.ne_plus_suivre(p_id uuid) returns void language sql security definer set search_path = '' as $$
-  delete from public.suivis where suiveur = public.moi() and suivi = p_id $$;
+  select public.delier(public.moi(), p_id) $$;
 create or replace function public.accepter(p_id uuid) returns void language plpgsql security definer set search_path = '' as $$
 begin update public.suivis set accepte = true where suiveur = p_id and suivi = public.moi() and not accepte;
-  if found then perform public.prevenir(p_id, 'accepte', 'a accepté votre demande.'); end if; end $$;
+  if found then perform public.lier(p_id, public.moi()); perform public.prevenir(p_id, 'accepte', 'a accepté : vous vous suivez maintenant tous les deux.'); end if; end $$;
 create or replace function public.retirer_abonne(p_id uuid) returns void language sql security definer set search_path = '' as $$
-  delete from public.suivis where suiveur = p_id and suivi = public.moi() $$;
+  select public.delier(public.moi(), p_id) $$;
 create or replace function public.bloquer(p_id uuid) returns void language plpgsql security definer set search_path = '' as $$
 declare m uuid := public.moi(); begin
   insert into public.blocages values (m, p_id) on conflict do nothing;
@@ -302,11 +311,14 @@ begin if auth.uid() is null then raise exception 'connexion requise' using errco
 -- Seules les personnes connectées peuvent appeler ces fonctions
 do $$ declare f record; begin
   for f in select p.oid::regprocedure as s, p.proname as n from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in
-    ('moi','prevenir','version_base','bloques_entre','peut_voir','peut_voir_dossier','carte','fiche_photo','mon_profil','creer_profil','modifier_bio','mettre_avatar','avatars','chercher','voir_profil','suivre','ne_plus_suivre','accepter','retirer_abonne','bloquer','debloquer','mes_listes','publier_voyage','ajouter_photo','supprimer_photo','retirer_voyage','fil','voir_voyage','mes_partages','voyages_suivis','publier','reagir','aimer','commentaires_de','commenter','supprimer_commentaire','signaler','nouvelles','supprimer_compte','pousser','rappels_actifs','programmer_rappels','programmer_acces','lire_push','arreter_rappels','tester_rappel','envoyer_rappels') loop
+    ('moi','prevenir','lier','delier','version_base','bloques_entre','peut_voir','peut_voir_dossier','carte','fiche_photo','mon_profil','creer_profil','modifier_bio','mettre_avatar','avatars','chercher','voir_profil','suivre','ne_plus_suivre','accepter','retirer_abonne','bloquer','debloquer','mes_listes','publier_voyage','ajouter_photo','supprimer_photo','retirer_voyage','fil','voir_voyage','mes_partages','voyages_suivis','publier','reagir','aimer','commentaires_de','commenter','supprimer_commentaire','signaler','nouvelles','supprimer_compte','pousser','rappels_actifs','programmer_rappels','programmer_acces','lire_push','arreter_rappels','tester_rappel','envoyer_rappels') loop
     execute format('revoke all on function %s from public, anon, authenticated', f.s);
-    if f.n not in ('moi','bloques_entre','peut_voir','carte','fiche_photo','pousser','rappels_actifs','envoyer_rappels','prevenir') then execute format('grant execute on function %s to authenticated', f.s); end if;
+    if f.n not in ('moi','bloques_entre','peut_voir','carte','fiche_photo','pousser','rappels_actifs','envoyer_rappels','prevenir','lier','delier') then execute format('grant execute on function %s to authenticated', f.s); end if;
     if f.n in ('lire_push', 'version_base') then execute format('grant execute on function %s to anon', f.s); end if;
   end loop; end $$;
+
+-- Demandes en retour restées en attente : la personne vous suit déjà, le lien devient mutuel
+update public.suivis d set accepte = true where not d.accepte and exists (select 1 from public.suivis x where x.suiveur = d.suivi and x.suivi = d.suiveur and x.accepte);
 
 -- Envoi des rappels, chaque minute
 do $$ begin create extension if not exists http with schema extensions; exception when others then raise notice 'http : %', sqlerrm; end $$;
